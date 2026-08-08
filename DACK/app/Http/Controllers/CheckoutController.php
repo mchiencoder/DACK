@@ -1,11 +1,10 @@
 <?php
-
 namespace App\Http\Controllers;
 
-use App\Models\User;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -43,7 +42,7 @@ class CheckoutController extends Controller
         $user = User::find(auth()->id());
 
         // Kiểm tra user
-        if (!$user) {
+        if (! $user) {
             return redirect()->back()
                 ->with('error', 'Không tìm thấy tài khoản.');
         }
@@ -81,9 +80,9 @@ class CheckoutController extends Controller
                  * 1. Tạo Order
                  */
                 $order = Order::create([
-                    'user_id' => $user->id,
+                    'user_id'      => $user->id,
                     'total_amount' => $total,
-                    'status' => 'paid',
+                    'status'       => 'paid',
                 ]);
 
                 /*
@@ -113,17 +112,17 @@ class CheckoutController extends Controller
                      * Tạo OrderItem
                      */
                     OrderItem::create([
-                        'order_id' => $order->id,
+                        'order_id'   => $order->id,
                         'product_id' => $product->id,
-                        'quantity' => $quantity,
-                        'price' => $product->price,
+                        'quantity'   => $quantity,
+                        'price'      => $product->price,
                     ]);
 
                     /*
                      * Trừ tồn kho
                      */
                     $product->quantity =
-                        $product->quantity - $quantity;
+                    $product->quantity - $quantity;
 
                     $product->save();
                 }
@@ -132,7 +131,7 @@ class CheckoutController extends Controller
                  * 4. Trừ Balance
                  */
                 $user->balance =
-                    (float) $user->balance - (float) $total;
+                (float) $user->balance - (float) $total;
 
                 $user->save();
             });
