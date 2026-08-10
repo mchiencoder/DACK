@@ -1,9 +1,8 @@
 <?php
-
-use App\Http\Controllers\Admin\CategoryController;
-use App\Http\Controllers\Admin\ProductController;
+use App\Http\Controllers\CartController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -16,30 +15,45 @@ use Illuminate\Support\Facades\Route;
 | be assigned to the "web" middleware group. Make something great!
 |
 */
-
-Route::get('/', function () {
-    return view('welcome');
-});
-
-Route::middleware('auth')->group(function () {
-
-    Route::get('/checkout', [CheckoutController::class, 'index'])
-        ->name('checkout.index');
-
-    Route::post('/checkout', [CheckoutController::class, 'process'])
-        ->name('checkout.process');
-
-});
-// ROUTE CHO KHÁCH HÀNG (STT 5)
 Route::get('/', [HomeController::class, 'index'])->name('home');
 
-// ROUTE CHO ADMIN QUẢN LÝ (STT 2)
-// (Thành viên 2 sẽ thêm Middleware kiểm tra Admin vào nhóm này sau)
-Route::prefix('admin')->name('admin.')->group(function () {
-    Route::resource('categories', CategoryController::class);
-    Route::resource('products', ProductController::class);
+Route::get('/dashboard', function () {
+    return view('dashboard');
+})->middleware(['auth', 'verified'])->name('dashboard');
+
+Route::middleware('auth')->group(function () {
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
-// // Route tạm thời để chặn lỗi "Route [login] not defined"
-// Route::get('/login', function () {
-//     return 'Đây là trang đăng nhập (Thành viên 2 chưa làm xong).';
-// })->name('login');
+// Sửa lại nhóm Route Admin đã có trong file web.php
+
+require __DIR__ . '/auth.php';
+// Route gốc của Admin (Thay thế đoạn code redirect cũ bằng code này)
+Route::get('/admin', function () {
+    return view('admin.dashboard');
+})->middleware(['auth', \App\Http\Middleware\CheckAdminRole::class])->name('admin.dashboard');
+Route::middleware(['auth', \App\Http\Middleware\CheckAdminRole::class])
+    ->prefix('admin')
+    ->name('admin.')
+    ->group(function () {
+        Route::resource('categories', \App\Http\Controllers\Admin\CategoryController::class);
+        Route::resource('products', \App\Http\Controllers\Admin\ProductController::class);
+    });
+// Giỏ hàng (Không cần đăng nhập vẫn thêm được)
+Route::get('/cart', [CartController::class, 'index'])->name('cart.index');
+Route::post('/cart/add', [CartController::class, 'add'])->name('cart.add');
+Route::post('/cart/update', [CartController::class, 'update'])->name('cart.update');
+Route::post('/cart/remove', [CartController::class, 'remove'])->name('cart.remove');
+Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout.index');
+Route::post('/checkout/process', [CheckoutController::class, 'process'])->name('checkout.process');
+// Bắt buộc đăng nhập mới được Thanh toán và xem Lịch sử
+Route::middleware('auth')->group(function () {
+    // Trang hiển thị thông tin (Profile)
+    Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
+
+    // Trang cài đặt, đổi mật khẩu (Settings)
+    Route::get('/settings', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::patch('/settings', [ProfileController::class, 'update'])->name('profile.update');
+    Route::delete('/settings', [ProfileController::class, 'destroy'])->name('profile.destroy');
+});
